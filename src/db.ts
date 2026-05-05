@@ -1,9 +1,9 @@
 import mongoose, { Schema, model } from "mongoose";
+import dotenv from "dotenv";
+dotenv.config();
 
 mongoose
-  .connect(
-    "mongodb://sejalgupta145_db_user:MuuXsCtzfBR5XnUb@ac-szpctvs-shard-00-00.owvglc0.mongodb.net:27017,ac-szpctvs-shard-00-01.owvglc0.mongodb.net:27017,ac-szpctvs-shard-00-02.owvglc0.mongodb.net:27017/brainly-db?ssl=true&replicaSet=atlas-z9tab1-shard-0&authSource=admin&appName=Cluster0",
-  )
+  .connect(process.env.MONGO_DB_URL!)
   .then(() => console.log("DB connected"))
   .catch((err) => console.log(err));
 
@@ -78,14 +78,13 @@ const linkSchema = new Schema(
     hash: {
       type: String,
       required: true,
-      unique: true,
-      trim: true,
     },
 
     userId: {
       type: Schema.Types.ObjectId,
       ref: "User",
       required: true,
+      unique: true,
     },
   },
   {

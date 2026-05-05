@@ -5,11 +5,13 @@ import bcrypt from "bcrypt";
 import { User, Content, Tag, Link } from "./db.js";
 import { authMiddleware } from "./middleware.js";
 import dotenv from "dotenv";
+import cors from "cors";
 
 dotenv.config();
 
 const app = express();
 app.use(express.json());
+app.use(cors());
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -43,8 +45,7 @@ app.post("/api/v1/signup", async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
     const newUser = await User.create({ username, password: hashedPassword });
 
-    const token = jwt.sign({ userId: newUser._id }, JWT_SECRET!);
-    return res.status(201).json({ message: "Signup successful", token });
+    return res.status(201).json({ message: "Signup successful" });
   } catch (error) {
     console.log(error);
     return res.status(411).json({ error: "User already exists" });
@@ -99,6 +100,7 @@ app.post("/api/v1/content", authMiddleware, async (req, res) => {
       .status(201)
       .json({ message: "Content created successfully", content });
   } catch (error) {
+    console.log("content posttttt");
     return res.status(500).json({ error: "Internal server error" });
   }
 });
@@ -107,18 +109,64 @@ app.get("/api/v1/content", authMiddleware, async (req, res) => {
   const userId = req.userId;
 
   if (!userId) {
+    console.log("content get userrr");
     return res.status(400).json({ error: "Invalid username" });
   }
 
   try {
-    const contents = await Content.findById({ userId })
-      .populate("tags", "title")
-      .populate("userId", "username");
+    const contents = await Content.find({ userId }).populate(
+      "userId",
+      "username",
+    );
     return res.status(200).json({ contents });
+  } catch (error) {
+    console.log("content getttt");
+    console.log(error);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+app.delete("/api/v1/content/:id ", authMiddleware, async (req, res) => {
+  const contentId = req.params.id;
+
+  try {
+    const content = await Content.deleteMany({
+      _id: contentId,
+      userId: req.userId!,
+    });
+
+    return res.status(200).json({ message: "Content deleted successfully" });
   } catch (error) {
     return res.status(500).json({ error: "Internal server error" });
   }
 });
+
+// app.post("/api/v1/brain/share", authMiddleware, async (req, res) => {
+//   const { share } = req.body;
+//   const userId = req.userId;
+
+//   try {
+//     if (share) {
+//       const existing = await Link.findOne({ userId: userId });
+
+//       if (existing) {
+//         return res.json({ hash: existing.hash });
+//       }
+
+//       // generate new hash
+//       const hash = uuidv4();
+//       await LinkModel.create({ hash, userId });
+
+//       return res.json({ hash });
+//     } else {
+//       // revoke share link
+//       await LinkModel.deleteOne({ userId });
+//       return res.json({ message: "Link revoked" });
+//     }
+//   } catch (err) {
+//     return res.status(500).json({ message: "Internal server error" });
+//   }
+// });
 
 const PORT = 3000;
 
